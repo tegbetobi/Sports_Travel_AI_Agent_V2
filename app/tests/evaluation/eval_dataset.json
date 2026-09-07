@@ -1,0 +1,21 @@
+[
+    {
+        "name": "Munich football trip",
+        "origin": "Hannover",
+        "destinations": [
+            "Munich"
+        ],
+        "start_date": "2026-09-10",
+        "end_date": "2026-09-20"
+    },
+    {
+        "name": "Multi-city football trip",
+        "origin": "Hannover",
+        "destinations": [
+            "Munich",
+            "Dortmund"
+        ],
+        "start_date": "2026-09-10",
+        "end_date": "2026-09-20"
+    }
+]
