@@ -1,18 +1,13 @@
 from datetime import date
 from typing import List
-
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
-# =========================================================
 # Incoming request
-# =========================================================
-
 class TripRequest(BaseModel):
     """
     Request body for the /plan endpoint.
     """
-
     origin: str = Field(
         ...,
         min_length=2,
@@ -28,7 +23,6 @@ class TripRequest(BaseModel):
     )
 
     start_date: date
-
     end_date: date
 
 
@@ -48,10 +42,7 @@ class TripRequest(BaseModel):
 
     @field_validator("destinations")
     @classmethod
-    def validate_destinations(
-        cls,
-        values: List[str],
-    ):
+    def validate_destinations(cls, values: List[str],):
 
         cleaned = []
 
@@ -81,10 +72,8 @@ class TripRequest(BaseModel):
         return self
 
 
-# =========================================================
-# Match response
-# =========================================================
 
+# Match response
 class MatchInfo(BaseModel):
 
     city: str
@@ -95,10 +84,8 @@ class MatchInfo(BaseModel):
     stadium: str
 
 
-# =========================================================
-# Transport response
-# =========================================================
 
+# Transport response
 class TransportInfo(BaseModel):
 
     from_: str = Field(
@@ -116,10 +103,7 @@ class TransportInfo(BaseModel):
     }
 
 
-# =========================================================
 # Hotel response
-# =========================================================
-
 class HotelInfo(BaseModel):
 
     name: str
@@ -128,28 +112,18 @@ class HotelInfo(BaseModel):
     price_estimate: str
 
 
-# =========================================================
 # Itinerary response
-# =========================================================
-
 class ItineraryItem(BaseModel):
 
     date: str
     plan: str
 
 
-# =========================================================
 # Final API response
-# =========================================================
-
 class TripPlanResponse(BaseModel):
 
     matches: List[MatchInfo]
-
     transport: List[TransportInfo]
-
     hotels: List[HotelInfo]
-
     stadium_tips: List[str]
-
     itinerary: List[ItineraryItem]

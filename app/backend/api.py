@@ -10,12 +10,7 @@ logger = get_logger(__name__)
 
 from app.backend.schemas import (TripRequest,TripPlanResponse)
 
-
-from app.core.graph import (
-    build_graph_one_tool,
-    app_call,
-)
-
+from app.core.graph import (build_graph_one_tool,app_call,)
 
 from app.core.tools import (
     web_search_tool,
@@ -26,17 +21,12 @@ from app.core.tools import (
 )
 
 
-# =========================================================
-# FastAPI application
-# =========================================================
 
+# FastAPI application
 app = FastAPI(title="Sports Travel Planner API",version="2.0.0",description=("AI-powered football travel planning API."))
 
 
-# =========================================================
 # Tools
-# =========================================================
-
 tools = [web_search_tool,search_football_events_tool,get_stadium_info_tool,
          search_train_schedule_tool,get_current_date_tool,]
 
@@ -47,14 +37,8 @@ graph_app = build_graph_one_tool(
 )
 
 
-# =========================================================
 # Health endpoint
-# =========================================================
-
-@app.get(
-    "/health",
-    status_code=status.HTTP_200_OK,
-)
+@app.get("/health",status_code=status.HTTP_200_OK)
 def health_check():
 
     return {
@@ -62,19 +46,13 @@ def health_check():
     }
 
 
-# =========================================================
 # Travel planning endpoint
-# =========================================================
-
-@app.post("/plan",    response_model=TripPlanResponse,  status_code=status.HTTP_200_OK)
+@app.post("/plan", response_model=TripPlanResponse,  status_code=status.HTTP_200_OK)
 def plan_trip(request: TripRequest,response: Response):
 
-    request_start = time.perf_counter()
-    # Create request ID at API boundary
+    request_start = time.perf_counter()  # Create request ID at API boundary
 
-    request_id = str(
-        uuid.uuid4()
-    )
+    request_id = str(uuid.uuid4())
 
     logger.info(
         "request_started "
@@ -85,39 +63,21 @@ def plan_trip(request: TripRequest,response: Response):
         f"end_date={request.end_date}"
     )
 
-
     # Return the ID as an HTTP response header
-    response.headers[
-        "X-Request-ID"
-    ] = request_id
+    response.headers["X-Request-ID"] = request_id
 
 
-    # -----------------------------------------------------
     # Convert destinations into prompt text
-    # -----------------------------------------------------
-
-    dest_list = "\n- ".join(
-        request.destinations
-    )
+    dest_list = "\n- ".join(request.destinations)
 
 
-    # -----------------------------------------------------
     # Convert Python dates to ISO strings
-    # -----------------------------------------------------
-
-    start_date = (
-        request.start_date.isoformat()
-    )
-
-    end_date = (
-        request.end_date.isoformat()
-    )
+    #Since Pydantic converted dates into real date objects, we convert destinations into YYYY-MM-DD for prompt construction
+    start_date = (request.start_date.isoformat())
+    end_date = (request.end_date.isoformat())
 
 
-    # -----------------------------------------------------
     # Expected output example
-    # -----------------------------------------------------
-
     schema = {
 
         "matches": [
@@ -169,9 +129,8 @@ def plan_trip(request: TripRequest,response: Response):
     }
 
 
-    # -----------------------------------------------------
+
     # Agent prompt
-    # -----------------------------------------------------
 
     system_prompt = f"""
 I am based in {request.origin}, Germany and want to plan a football-focused trip between
@@ -183,40 +142,27 @@ Cities of interest:
 Please:
 
 1. Find football matches I could attend in those cities.
-
-2. Identify the stadiums where the matches are played.
-
-3. Suggest train or bus travel options from {request.origin}
-   to the stadiums, including departure and arrival times.
-
+2. Identify the stadiums where the matches are played
+3. Suggest train or bus travel options from {request.origin} to the stadiums, including departure and arrival times.
 4. Recommend affordable hotels near the stadiums.
-
 5. Provide stadium transport tips.
-
 6. Generate a simple travel itinerary.
 
 
 You MUST return strictly valid JSON following this schema exactly:
 
-{json.dumps(schema, indent=2)}
+{json.dumps(schema, indent=2)} 
 
 Do not include explanations or markdown.
 Do not wrap JSON in code blocks.
 """
+# {json.dumps(schema, indent=2)}  => to turn the Python dictionary object into formatted JSON text for prompt construction
 
-
-    # =====================================================
     # Execute agent
-    # =====================================================
 
     try:
 
-        output, final_state = app_call(
-            graph_app,
-            system_prompt,
-            request_id,
-        )
-
+        output, final_state = app_call(graph_app,system_prompt,request_id,)
 
     except Exception as exc:
 
@@ -236,15 +182,6 @@ Do not wrap JSON in code blocks.
         )
 
     logger.info(
-                "agent_completed "
-                f"request_id={request_id} "
-                f"iterations={final_state.get('iteration_count')} "
-                f"tool_calls={final_state.get('tool_call_count')} "
-                f"error={final_state.get('error')}"
-            )
-
-
-    logger.info(
         "agent_execution "
         f"request_id={final_state.get('request_id')} "
         f"iterations={final_state.get('iteration_count')} "
@@ -252,18 +189,13 @@ Do not wrap JSON in code blocks.
         f"error={final_state.get('error')}"
     )
 
-
-    # =====================================================
     # Graph-level error
-    # =====================================================
-
     if final_state.get("error"):
 
-        # logger.error(
-        #             "response_validation_failed "
-        #             f"request_id={request_id} "
-        #             f"errors={exc.errors()}"
-        #         )
+        logger.error(
+                    "Graph-level error"
+                    f"request_id={request_id} "
+                )
         
 
         raise HTTPException(
@@ -288,12 +220,10 @@ Do not wrap JSON in code blocks.
 
     try:
 
-        response_data = json.loads(
-            output
-        )
+        response_data = json.loads(output) # converts JSON text back into Python structures(dictionary object)
 
 
-    except json.JSONDecodeError:
+    except json.JSONDecodeError:  # if output fails json parsing
         logger.error(
             "invalid_json_response "
             f"request_id={request_id}"
@@ -312,10 +242,7 @@ Do not wrap JSON in code blocks.
         )
 
 
-    # =====================================================
-    # Validate structure returned by LLM
-    # =====================================================
-
+    # Validate structure returned by LLM in order to fit the rules/contract we defined for our TripPlanResponse
     try:
 
         validated_response = (
@@ -348,15 +275,12 @@ Do not wrap JSON in code blocks.
             },
         )
 
-        latency = (
-        time.perf_counter()
-        - request_start
-    )
+    latency = (time.perf_counter()- request_start)
 
-        logger.info(
-        "request_completed "
-        f"request_id={request_id} "
-        f"status=success"
+    logger.info(
+    "request_completed "
+    f"request_id={request_id} "
+    f"status=success"
     )
 
     return validated_response  # Return validated result

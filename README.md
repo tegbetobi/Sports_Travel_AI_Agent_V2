@@ -1,195 +1,184 @@
-# SPORTS TRAVEL AGENT
+# SPORTS TRAVEL AI AGENT
 
-An AI-powered sports travel planning system that helps users discover football matches, plan inter-city travel, find nearby hotels, and generate structured itineraries all through an intelligent, LLM workflow.
+An AI-powered sports travel planning system that helps users discover football matches, plan inter-city travel, find nearby hotels, and generate structured itineraries through an LLM-powered agent workflow.
 
-This project demonstrates how to design and deploy a production-ready AI agent backend using LangGraph, LangChain tools, FastAPI, and a Streamlit UI, with strict structured outputs suitable for real applications.
+This project demonstrates how to build a more production-oriented AI agent backend using LangGraph, LangChain tools, FastAPI, Pydantic, and Streamlit, with structured outputs, reliability controls, logging, and evaluation.
 
 ---
 
 ## 📌 Project Overview
 
-The Sports Travel AI Agent takes a user’s starting location, destinations, and date range and automatically produces a complete football-focused travel plan, including:
+The Sports Travel AI Agent takes a user's origin, destination cities, and date range and generates a football-focused travel plan including:
 
-- Matches available in selected cities
-
-- Stadium details
-
+- Football matches in selected cities
+- Stadium information
 - Train or bus travel options
-
-- Hotel recommendations near stadiums
-
+- Hotel recommendations
 - Stadium transport tips
+- Day-by-day itinerary
 
-- A day-by-day itinerary
-
-The system is designed as a backend-first AI service, where the user does not write prompts. Instead, user inputs are injected into a fixed system prompt, ensuring predictable, structured, and API-safe responses
-
----
-
-## How it works
-The application uses a LangGraph-based agent loop that allows the LLM to:
-
-1. Decide when to call tools
-
-2. Perform web searches via Tavily
-
-3. Aggregate results
-
-4. Return a strict JSON response following a predefined schema
-
-The agent continues invoking tools until no further tool calls are required, then terminates automatically.
-
-This approach avoids  single-shot prompting and mirrors how AI agents operate in real production systems.
-
-
-
-### Agent Responsibilities
-
-| Agent | Description |
-|-----|------------|
-| Research Agent | Uses Tavily API to retrieve real-time information e.g Live info, trending topics |
-| Reasoning Agent | Generates final responses using Groq LLM e.g Recommendations, final answer|
-
-Agents are dynamically created and orchestrated using LangChain-based logic.
-
-
-**LangChain** is a framework for building applications powered by LLMs. It provides tools to manage prompts, models, memory, agents, and external tools in a structured way.
+The system uses backend-controlled prompting, so user inputs are validated and injected into a fixed prompt instead of relying on free-form user prompting.
 
 ---
 
-##  Tech Stack
+## How It Works
+
+The application uses a LangGraph agent loop where the LLM can:
+
+1. Analyze the trip request
+2. Decide when tools are required
+3. Call web, football, stadium, transport, or date tools
+4. Use the tool results to continue reasoning
+5. Return a structured JSON response
+
+The workflow includes bounded LLM iterations and tool-call limits to prevent uncontrolled agent loops.
+
+---
+
+## Tech Stack
 
 ### Backend
-- **FastAPI** - Manages requests and agent orchestration
+- **Python**
+- **FastAPI**
+- **Pydantic**
 - **LangChain**
-- **LangGraph** - Agent Workflow orchestration
-- **OpenAI API** - Reasoning Engine
-- **Tavily Search API** - Real-time web search
+- **LangGraph**
+- **OpenAI API**
+- **Tavily Search API**
 
 ### Frontend
 - **Streamlit**
 
-### DevOps & Cloud Infrastructure
+### Testing & Observability
+- **Pytest**
+- Structured logging
+- Request tracing
+- Latency monitoring
+- Agent regression evaluation
+
+### DevOps & Cloud
 - **Docker**
 - **Jenkins**
-- **SonarQube**
 - **AWS ECR**
 - **AWS ECS Fargate**
 
 ---
 
-## Core Design Decisions
+## Core Design Improvements
 
-- System-controlled prompting
-Users never write prompts. Inputs are validated and injected into a fixed system instruction.
+- **Bounded agent execution**  
+  Added LLM iteration limits and tool-call limits.
 
-- Strict JSON outputs
-The agent is constrained to return only valid JSON matching an explicit schema.
+- **Reliable external API calls**  
+  Added retries, exponential backoff, timeouts, and graceful failure handling.
 
-- Tool-first reasoning
-The agent autonomously decides when to search for matches, transport, or stadium information.
+- **Typed API validation**  
+  Pydantic validates both incoming requests and generated AI responses.
 
-- Separation of concerns
-Business logic, agent orchestration, API, and UI are cleanly separated.
+- **Observability**  
+  Added request IDs, structured logging, tool latency, request latency, and error tracing.
+
+- **Evaluation**  
+  Added API tests and a regression evaluation set measuring JSON validity, schema validity, tool usage, iterations, latency, and execution success.
+
+- **Prompt safety**  
+  Tool and web results are treated as untrusted data in the system prompt.
+
+---
 
 ## Project Structure
 
-- `app/frontend/ui.py` — Frontend application (Streamlit)
-- `app/backend/api.py` — FastAPI to receive requests
-- `app/core/ai_agent.py` — Reasearch and Reasoning agent code
-- `app/main.py` — Main code which runs Frontend and Backend with the aid of threads
-- `app/common/custom_exception.py` -  Returning detailed error
-- `app/common/logger.py` - Logging actions
-- `custom_jenkins/Dockerfile` - Jenkins container Dockerfile
+- `app/frontend/ui.py` — Streamlit frontend
+- `app/backend/api.py` — FastAPI backend
+- `app/backend/schemas.py` — Request and response schemas
+- `app/core/graph.py` — LangGraph workflow and execution control
+- `app/core/state.py` — Shared LangGraph state
+- `app/core/tools.py` — Tool definitions and external API logic
+- `app/common/logger.py` — Central logging configuration
+- `app/common/custom_exception.py` — Custom exception handling
+- `app/tests/` — API and agent evaluation tests
+- `app/main.py` — Starts the application
 
 ---
 
 ## Getting Started
 
+Clone the repository and install dependencies:
 
- **Local Development:**
-   - Clone this repository.
-   - Make sure to the `requirements.txt` file and install necessary libraries in order to run the app locally.
-   - Enter the command `python -m app.main` and wait for webpage to load
+```bash
+pip install -r requirements.txt
+```
+
+Add your environment variables to a `.env` file:
+
+```text
+OPENAI_API_KEY=your_key
+TAVILY_API_KEY=your_key
+```
+
+Run the application:
+
+```bash
+python -m app.main
+```
+
+Run API tests:
+
+```bash
+pytest app/tests/test_api.py -v
+```
+
+Run the agent evaluation:
+
+```bash
+python -m app.tests.evaluation.evaluate_agent
+```
 
 ---
 
 ## 🔄 Application Flow
 
-1. User enters:
-
-- Origin city
-- Destination cities
-- Start date
-- End date
-
-![Flow](images/screenshot.png)
-
-2. Streamlit UI sends structured data to FastAPI
-
-3. Backend builds the system prompt
-
-4. LangGraph agent runs tool loops
-
-5. Final structured travel plan is returned as JSON
-
-6. UI renders the itinerary
+1. User enters origin, destinations, start date, and end date
+2. Streamlit sends structured data to FastAPI
+3. FastAPI validates the request and creates a request ID
+4. LangGraph runs the agent and tool loop
+5. The final JSON output is validated with Pydantic
+6. Streamlit renders the travel plan
 
 ---
 
-##  CI/CD Pipeline
+## CI/CD & Deployment
 
-The CI/CD pipeline is fully automated using Jenkins:
+The application is containerized with Docker and deployed using Jenkins CI/CD:
 
 1. Code checkout from GitHub
-2. Static code analysis with SonarQube
-3. Docker image build
-4. Image pushed to AWS Elastic Container Registry
-5. Deployed to AWS ECS (Fargate)
-
-Every push to main triggers a pipeline → builds → scans → deploys automatically.
-
-     Stage             | Tool Used                               
-     ----------------- | --------------------------------------- 
-     Build, Test, Lint | Jenkins                                 
-     Code Quality      | SonarQube                               
-     Containerization  | Docker                                  
-     Image Registry    | AWS ECR                                 
-     Deployment        | AWS ECS Fargate (serverless containers) 
-
-
----
-
-## ☁️ Deployment
-
-- Jenkins runs inside Docker on AWS EC2
-- Sonarqube runs as well inside Docker on AWS EC2
-- Docker images pushed to AWS ECR
-- Application deployed using **AWS ECS Fargate**
+2. Docker image build
+3. Image pushed to AWS ECR
+4. Application deployed to AWS ECS Fargate
 
 ---
 
 ## What This Project Demonstrates
 
-- Real agent-based AI (not chat completion demos)
-
-- Tool-augmented reasoning with web search
-
-- Structured AI outputs suitable for APIs
-
-- Backend-driven prompt engineering
-
-- Clean separation between UI, API, and AI logic
+- Agentic AI with tool calling and conditional routing
+- Structured LLM outputs for backend APIs
+- Reliability controls for LLM and external API calls
+- API validation and error handling
+- Logging, tracing, and latency monitoring
+- Regression testing and AI-agent evaluation
+- Dockerized cloud deployment
 
 ---
 
 ## Future Improvements
 
-- Replace web search with direct transport APIs
-- Expand to non-football sports
+- Replace web search with dedicated sports and transport APIs
+- Add deeper factual evaluation and groundedness checks
+- Expand to additional sports
+
 ---
 
-##  Author
+## Author
 
 **Tobi Segun Oluwategbe**  
-AI / DevOps Engineer  
+AI / DevOps Engineer
