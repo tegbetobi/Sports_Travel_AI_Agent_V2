@@ -12,7 +12,7 @@ pipeline{
             steps{
                 script{
                     echo 'Cloning Github repo to Jenkins............'
-                    checkout scmGit(branches: [[name: '*/main']], extensions: [], userRemoteConfigs: [[credentialsId: 'github-token', url: 'https://github.com/tegbetobi/Multi-AI-Agent-Project.git']])
+                    checkout scmGit(branches: [[name: '*/main']], extensions: [], userRemoteConfigs: [[credentialsId: 'github-token', url: 'https://github.com/tegbetobi/Sports_Travel_AI_Agent_V2.git']])
                 }
             }
         }
@@ -57,7 +57,7 @@ pipeline{
 }
 
 '''
-This file automates the CI/CD deployment of your Sports Travel Agent / Multi-AI-Agent project. It tells Jenkins to 
+This file automates the CI/CD deployment of Sports Travel Agent. It tells Jenkins to 
 1. clone your GitHub repository, 
 2. build your Docker image, push it to Amazon ECR, 
 3. and then trigger a new deployment on ECS Fargate.
